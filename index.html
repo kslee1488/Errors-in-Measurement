@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Errors in Measurement</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- KaTeX for high-performance LaTeX rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .ruler-container {
+            background-image: linear-gradient(to right, #e2e8f0 1px, transparent 1px);
+            background-size: 10% 100%;
+        }
+        .tick {
+            position: absolute;
+            top: 0;
+            width: 2px;
+            background-color: #475569;
+        }
+        .tick-label {
+            position: absolute;
+            top: 14px;
+            transform: translateX(-50%);
+            font-size: 0.75rem;
+            color: #475569;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .error-hatch {
+            background-image: repeating-linear-gradient(
+                45deg,
+                rgba(239, 68, 68, 0.2),
+                rgba(239, 68, 68, 0.2) 10px,
+                rgba(239, 68, 68, 0.4) 10px,
+                rgba(239, 68, 68, 0.4) 20px
+            );
+        }
+        .math-container {
+            min-height: 3rem;
+            display: flex;
+            align-items: center;
+        }
+        
+        /* Prevent left-side text cutoff on long math equations on mobile */
+        .math-container.justify-center {
+            justify-content: normal;
+        }
+        .math-container > * {
+            margin: 0 auto;
+        }
+
+        /* Custom input styling for quiz correct/incorrect states */
+        .input-correct {
+            border-color: #10b981 !important;
+            background-color: #ecfdf5 !important;
+            color: #065f46 !important;
+        }
+        .input-incorrect {
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+            color: #991b1b !important;
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-20 relative">
+    
+    <!-- Top Navigation / Header -->
+    <div class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="font-bold text-xl text-slate-800 flex items-center gap-2">
+                <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                MeasurementLab
+            </div>
+            <div class="flex gap-2">
+                <button id="btn-enter-quiz-1" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-colors shadow-sm flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    Quiz 1
+                </button>
+                <button id="btn-enter-quiz-2" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg font-semibold text-sm transition-colors shadow-sm flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                    Quiz 2
+                </button>
+                <button id="btn-exit-quiz" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-800 px-4 py-2 rounded-lg font-semibold text-sm transition-colors shadow-sm flex items-center gap-2">
+                    Exit Quiz Mode
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <header class="mb-8 text-center" id="main-header">
+            <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-4 tracking-tight">Understanding Measurement Errors</h1>
+            <p class="text-lg text-slate-600 max-w-3xl mx-auto">
+                No physical measurement is perfectly precise. The instrument used always limits the precision, creating a difference between the <strong>actual value</strong> and the <strong>measured value</strong>. 
+            </p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <div class="lg:col-span-6 flex flex-col gap-6 sticky top-20 z-30">
+        
+                <!-- Quiz Left Panel (Score & Question - Active only in Quiz Mode) -->
+                <div id="quiz-left-panel" class="hidden flex-col gap-4">
+                    <!-- Scoreboard -->
+                    <div class="bg-white rounded-xl shadow-sm border border-indigo-200 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 sm:gap-0 bg-gradient-to-r from-indigo-50 to-purple-50">
+                        <div class="flex items-center gap-4 mb-2 sm:mb-0">
+                            <div class="bg-indigo-600 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold uppercase shadow-md" id="quiz-avatar">U</div>
+                            <div>
+                                <p class="text-sm text-indigo-600 font-bold uppercase tracking-wider">Candidate</p>
+                                <h3 class="text-2xl font-extrabold text-slate-800" id="quiz-name-display">User Name</h3>
+                            </div>
+                        </div>
+                        <div class="text-center bg-white px-6 py-2 rounded-lg shadow-sm border border-indigo-100">
+                            <p class="text-sm text-slate-500 font-semibold mb-1">Current Score</p>
+                            <div class="text-3xl font-black text-indigo-600">
+                                <span id="quiz-score-correct">0</span> <span class="text-slate-300 mx-1">/</span> <span id="quiz-score-attempted" class="text-slate-600">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quiz Question Container -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden p-4 sm:p-6 text-slate-800 text-center">
+                        <h3 class="text-xl font-bold mb-2" id="quiz-title-display">Question Analysis</h3>
+                        <p class="text-slate-500 text-sm max-w-2xl mx-auto mb-4" id="quiz-instruction">
+                            Based on the visualizer below, refer to the following parameters:
+                        </p>
+                        
+                        <div class="max-w-sm mx-auto bg-slate-50 border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                            <div class="flex border-b border-slate-200">
+                                <div class="w-1/2 p-2 text-right text-sm text-slate-500 font-medium border-r border-slate-200 flex items-center justify-end" id="q-param1-label">
+                                    Actual Length
+                                </div>
+                                <div class="w-1/2 p-2 text-left font-bold text-lg text-emerald-600" id="q-true-val">
+                                    -- cm
+                                </div>
+                            </div>
+                            <div class="flex">
+                                <div class="w-1/2 p-2 text-right text-sm text-slate-500 font-medium border-r border-slate-200 flex items-center justify-end">
+                                    Scale Interval
+                                </div>
+                                <div class="w-1/2 p-2 text-left font-bold text-lg text-amber-600" id="q-scale-val">
+                                    -- cm
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visualizer Section (Shared between modes) -->
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden transition-all" id="visualizer-card">
+                    <div class="p-4 bg-white border-b border-slate-200 flex justify-between items-center">
+                <div class="text-sm bg-indigo-50 px-3 py-1 rounded-full text-indigo-700 font-semibold border border-indigo-100">
+                    Measuring Range: 0 to 10 cm
+                </div>
+            </div>
+            
+            <div class="p-8 relative">
+                <!-- Visualizer Box -->
+                <div class="relative w-full h-48 bg-slate-50 border-2 border-slate-300 rounded-lg mb-8 overflow-visible" id="visualizer-box">
+                    
+                    <!-- Range Highlight Base (Hidden in Quiz) -->
+                    <div class="absolute top-0 bottom-8 border-x-2 border-dashed border-indigo-400 bg-indigo-200 bg-opacity-30 transition-all duration-300 ease-in-out z-0 flex justify-center pt-2" id="range-region" style="left: 45%; width: 10%;">
+                        <span class="text-indigo-800 text-[10px] font-bold uppercase tracking-wider bg-white bg-opacity-80 px-1.5 py-0.5 rounded shadow-sm whitespace-nowrap h-fit">Actual Value Range</span>
+                    </div>
+
+                    <!-- True Object (Pencil) -->
+                    <div class="absolute top-4 left-0 h-12 transition-all duration-100 ease-linear flex items-center drop-shadow-md z-10" id="true-bar" style="width: 50%;">
+                        <div class="h-8 w-[15%] max-w-[24px] bg-pink-400 rounded-l-md border-y border-l border-slate-400"></div>
+                        <div class="h-8 w-[10%] max-w-[16px] bg-gray-300 border-y border-slate-400 flex flex-col justify-evenly">
+                            <div class="w-full h-px bg-gray-400"></div>
+                            <div class="w-full h-px bg-gray-400"></div>
+                        </div>
+                        <div class="h-8 flex-1 bg-amber-400 border-y border-amber-500 relative flex items-center justify-center min-w-0 overflow-hidden">
+                            <span class="text-xs font-bold text-amber-900 truncate px-2 relative z-10 select-none hidden sm:inline">Actual Length</span>
+                            <div class="absolute inset-0 flex flex-col justify-evenly opacity-30 pointer-events-none">
+                                <div class="w-full h-px bg-amber-900"></div>
+                                <div class="w-full h-px bg-amber-900"></div>
+                            </div>
+                        </div>
+                        <svg class="h-8 w-[20%] max-w-[32px] -ml-[0.5px]" viewBox="0 0 32 32" preserveAspectRatio="none">
+                            <polygon points="0,0 32,16 0,32" fill="#FDE68A" />
+                            <polygon points="24,12 32,16 24,20" fill="#1E293B" />
+                            <line x1="0" y1="0" x2="32" y2="16" stroke="#D97706" stroke-width="1" />
+                            <line x1="0" y1="32" x2="32" y2="16" stroke="#D97706" stroke-width="1" />
+                        </svg>
+
+                        <!-- Guideline to ruler -->
+                        <div class="absolute top-1/2 right-0 border-r-2 border-dotted border-slate-600 z-10 h-[112px] pointer-events-none"></div>
+                        
+                        <!-- Actual length label right of pencil -->
+                        <div id="actual-len-display" class="absolute left-full top-1/2 -translate-y-1/2 ml-3 text-sm font-bold text-slate-800 bg-white/90 px-2 py-1 rounded shadow-sm border border-slate-200 whitespace-nowrap z-20"></div>
+                    </div>
+
+                    <!-- Measured Object (Hidden in Quiz) -->
+                    <div class="absolute top-20 left-0 h-12 border-4 border-emerald-500 bg-emerald-500 bg-opacity-20 rounded-r transition-all duration-300 ease-in-out flex items-center justify-end pr-2 text-emerald-800 font-bold text-sm overflow-hidden z-20" id="meas-bar" style="width: 50%;">
+                        Measured
+                    </div>
+
+                    <!-- Error Indicator (Hidden in Quiz) -->
+                    <div class="absolute top-4 h-28 error-hatch border-x-2 border-red-500 transition-all duration-300 ease-in-out flex items-center justify-center z-30" id="error-region" style="left: 50%; width: 0%;">
+                        <span class="bg-white text-red-600 text-[10px] font-bold px-1 rounded shadow-sm whitespace-nowrap absolute -top-3 hidden sm:block border border-red-200">Error</span>
+                    </div>
+
+                    <!-- Ruler Base -->
+                    <div class="absolute bottom-0 left-0 w-full h-10 bg-slate-200 border-t-2 border-slate-400 z-0" id="ruler-base">
+                        <!-- Ticks generated by JS -->
+                    </div>
+                </div>
+
+                <div id="explore-controls" class="grid grid-cols-1 gap-6">
+                    <!-- Control 1 -->
+                    <div class="bg-amber-50 p-6 rounded-xl border border-amber-100 flex flex-col">
+                        <label for="true-value-slider" class="block text-sm font-semibold text-amber-900 mb-2">
+                            Adjust Actual Pencil Length (<span id="true-val-display" class="font-bold">5.00</span> cm)
+                        </label>
+                        <input type="range" id="true-value-slider" min="0.1" max="10" step="0.01" value="5" 
+                               class="w-full h-2 bg-amber-200 rounded-lg appearance-none cursor-pointer accent-amber-600 mt-2 mb-4">
+                        
+                        <div class="mt-auto p-4 bg-white rounded-lg border border-amber-200 flex justify-between items-center shadow-sm">
+                            <span class="text-sm font-semibold text-slate-700">Resulting Measured Reading:</span>
+                            <span class="text-xl font-black text-emerald-600" id="measured-val-display">5.00 cm</span>
+                        </div>
+                    </div>
+
+                    <!-- Control 2 -->
+                    <div class="bg-emerald-50 p-6 rounded-xl border border-emerald-100">
+                        <label for="resolution-select" class="block text-sm font-semibold text-emerald-900 mb-2">
+                            Instrument Resolution (Scale Interval)
+                        </label>
+                        <select id="resolution-select" class="w-full bg-white border border-emerald-300 text-emerald-900 text-sm rounded-lg focus:ring-emerald-500 focus:border-emerald-500 block p-2.5 mb-2">
+                            <option value="5">5 cm</option>
+                            <option value="2">2 cm</option>
+                            <option value="1" selected>1 cm</option>
+                            <option value="0.5">0.5 cm</option>
+                            <option value="0.2">0.2 cm</option>
+                            <option value="0.1">0.1 cm</option>
+                        </select>
+                        <p class="text-xs text-emerald-700 mt-2">
+                            The instrument snaps measurements to the nearest multiple of this interval.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </div> <!-- End of Left Column -->
+
+        <div class="lg:col-span-6 w-full flex flex-col gap-6">
+
+            <div id="explore-concepts">
+                <h2 class="text-2xl font-bold mb-6 text-slate-800">Concepts & Real-time Calculations</h2>
+                <div class="grid grid-cols-1 gap-6 mb-8">
+                    <!-- Absolute Error -->
+                    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+                        <h3 class="text-sm font-bold text-red-600 uppercase tracking-wider mb-2 flex items-center gap-2">
+                            1. Absolute Error <span id="title-math-abs" class="text-red-400"></span>
+                        </h3>
+                        <p class="text-sm text-slate-600 mb-4 flex-grow">Difference between the actual value and measured value.</p>
+                        <div class="bg-slate-50 p-3 rounded-t-lg border-x border-t border-slate-200">
+                            <div class="text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-wider">Theory</div>
+                        <div class="text-[10px] font-bold text-red-500 mb-1 uppercase tracking-wider">Calculation</div>
+                        <div id="math-absolute" class="math-container text-lg overflow-x-auto justify-center pb-1 min-h-[2.5rem] flex items-center text-red-900"></div>
+                    </div>
+                </div>
+
+                <!-- Maximum Absolute Error -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+                    <h3 class="text-sm font-bold text-orange-600 uppercase tracking-wider mb-2 flex items-center gap-2">
+                        2. Maximum Absolute Error <span id="title-math-max-abs" class="text-orange-400"></span>
+                    </h3>
+                    <p class="text-sm text-slate-600 mb-4 flex-grow">The largest possible error, derived as half of the scale interval.</p>
+                    <div class="bg-slate-50 p-3 rounded-t-lg border-x border-t border-slate-200">
+                        <div class="text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-wider">Theory</div>
+                        <div id="theory-max-absolute" class="overflow-x-auto text-center min-h-[2.5rem] flex items-center justify-center"></div>
+                    </div>
+                    <div class="bg-orange-50 p-3 rounded-b-lg border border-orange-200">
+                        <div class="text-[10px] font-bold text-orange-500 mb-1 uppercase tracking-wider">Calculation</div>
+                        <div id="math-max-absolute" class="math-container text-lg overflow-x-auto justify-center pb-1 min-h-[2.5rem] flex items-center text-orange-900"></div>
+                    </div>
+                </div>
+
+                <!-- Range -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+                    <h3 class="text-sm font-bold text-indigo-600 uppercase tracking-wider mb-2 flex items-center gap-2">
+                        3. Range (Lower and Upper Limit)
+                    </h3>
+                    <p class="text-sm text-slate-600 mb-4 flex-grow">The interval in which the actual value must logically lie.</p>
+                    <div class="bg-slate-50 p-3 rounded-t-lg border-x border-t border-slate-200">
+                        <div class="text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-wider">Theory</div>
+                        <div id="theory-range" class="overflow-x-auto text-center min-h-[2.5rem] flex items-center justify-center"></div>
+                    </div>
+                    <div class="bg-indigo-50 p-3 rounded-b-lg border border-indigo-200">
+                        <div class="text-[10px] font-bold text-indigo-500 mb-1 uppercase tracking-wider">Calculation</div>
+                        <div id="math-range" class="math-container text-lg overflow-x-auto justify-center pb-1 min-h-[2.5rem] flex items-center text-indigo-900"></div>
+                    </div>
+                </div>
+
+                <!-- Relative Error -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+                    <h3 class="text-sm font-bold text-purple-600 uppercase tracking-wider mb-2 flex items-center gap-2">
+                        4. Relative Error <span id="title-math-rel" class="text-purple-400"></span>
+                    </h3>
+                    <p class="text-sm text-slate-600 mb-4 flex-grow">Ratio of absolute error to the actual value.</p>
+                    <div class="bg-slate-50 p-3 rounded-t-lg border-x border-t border-slate-200">
+                        <div class="text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-wider">Theory</div>
+                        <div id="theory-relative" class="overflow-x-auto text-center min-h-[2.5rem] flex items-center justify-center"></div>
+                    </div>
+                    <div class="bg-purple-50 p-3 rounded-b-lg border border-purple-200">
+                        <div class="text-[10px] font-bold text-purple-500 mb-1 uppercase tracking-wider">Calculation</div>
+                        <div id="math-relative" class="math-container text-lg overflow-x-auto justify-center pb-1 min-h-[2.5rem] flex items-center text-purple-900"></div>
+                    </div>
+                </div>
+
+                <!-- Percentage Error -->
+                <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col">
+                    <h3 class="text-sm font-bold text-amber-600 uppercase tracking-wider mb-2 flex items-center gap-2">
+                        5. Percentage Error
+                    </h3>
+                    <p class="text-sm text-slate-600 mb-4 flex-grow">Relative error expressed as a percentage.</p>
+                    <div class="bg-slate-50 p-3 rounded-t-lg border-x border-t border-slate-200">
+                        <div class="text-[10px] font-bold text-slate-400 mb-1 uppercase tracking-wider">Theory</div>
+                        <div id="theory-percentage" class="overflow-x-auto text-center min-h-[2.5rem] flex items-center justify-center"></div>
+                    </div>
+                    <div class="bg-amber-50 p-3 rounded-b-lg border border-amber-200">
+                        <div class="text-[10px] font-bold text-amber-600 mb-1 uppercase tracking-wider">Calculation</div>
+                        <div id="math-percentage" class="math-container text-lg overflow-x-auto justify-center pb-1 min-h-[2.5rem] flex items-center text-amber-900"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="quiz-panel" class="hidden">
+            <!-- Quiz Form Container -->
+            <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+                <div class="bg-white border-b border-slate-200 p-4 sm:p-6 text-center">
+                    <p class="text-amber-600 text-sm font-bold tracking-wide uppercase mb-1">Calculate the following values</p>
+                    <p class="text-slate-500 text-xs">(Round to 2 decimal places where needed)</p>
+                </div>
+
+                <div class="p-6 sm:p-8 bg-slate-50">
+                    <form id="quiz-form" class="grid grid-cols-1 gap-5">
+                        
+                        <!-- Input 1 -->
+                        <div id="quiz-group-meas">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1 flex items-center gap-2">
+                                Measured Length <span id="q-math-meas"></span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" step="0.01" id="ans-measured" required class="w-full pl-4 pr-10 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none transition-colors shadow-sm font-mono text-lg">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">cm</span>
+                            </div>
+                        </div>
+
+                        <!-- Input 2 -->
+                        <div id="quiz-group-abs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1 flex items-center gap-2">
+                                Absolute Error <span id="q-math-abs"></span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" step="0.01" min="0" id="ans-abs" required class="w-full pl-4 pr-10 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none transition-colors shadow-sm font-mono text-lg">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">cm</span>
+                            </div>
+                        </div>
+
+                        <!-- Input 3 -->
+                        <div id="quiz-group-maxabs">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1 flex items-center gap-2">
+                                Max Absolute Error <span id="q-math-maxabs"></span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" step="0.01" min="0" id="ans-maxabs" required class="w-full pl-4 pr-10 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none transition-colors shadow-sm font-mono text-lg">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">cm</span>
+                            </div>
+                        </div>
+
+                        <!-- Input 4 -->
+                        <div id="quiz-group-range" class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1">Range Lower Limit</label>
+                                <div class="relative">
+                                    <input type="number" step="0.01" id="ans-lower" required class="w-full pl-4 pr-8 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none transition-colors shadow-sm font-mono text-lg">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-semibold text-slate-700 mb-1">Range Upper Limit</label>
+                                <div class="relative">
+                                    <input type="number" step="0.01" id="ans-upper" required class="w-full pl-4 pr-8 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none transition-colors shadow-sm font-mono text-lg">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Input 5 -->
+                        <div id="quiz-group-rel">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1 flex items-center gap-2">
+                                Relative Error <span id="q-math-rel"></span> <span id="hint-rel" class="text-xs text-indigo-500 font-normal ml-1"></span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" step="0.0001" min="0" id="ans-rel" required class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none transition-colors shadow-sm font-mono text-lg">
+                            </div>
+                        </div>
+
+                        <!-- Input 6 -->
+                        <div id="quiz-group-perc">
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Percentage Error</label>
+                            <div class="relative">
+                                <input type="number" step="0.01" min="0" id="ans-perc" required class="w-full pl-4 pr-10 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 outline-none transition-colors shadow-sm font-mono text-lg">
+                                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 font-semibold">%</span>
+                            </div>
+                        </div>
+
+                        <!-- Submit Area -->
+                        <div class="mt-4 pt-6 border-t border-slate-200 flex flex-col items-center">
+                            <div id="quiz-feedback" class="mb-4 text-lg font-bold text-center hidden w-full p-3 rounded-lg"></div>
+                            
+                            <button type="submit" id="btn-submit-ans" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-xl font-bold text-lg transition-colors shadow-md w-full sm:w-auto min-w-[200px]">
+                                Submit Answers
+                            </button>
+                            <button type="button" id="btn-next-question" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-xl font-bold text-lg transition-colors shadow-md w-full sm:w-auto min-w-[200px]">
+                                Next Question
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        </div> <!-- End of Right Column -->
+        </div> <!-- End of Main Layout Grid -->
+    </div>
+
+    <div id="name-modal" class="fixed inset-0 bg-slate-400 bg-opacity-50 hidden items-center justify-center z-50 backdrop-blur-sm px-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 transform transition-all">
+            <div class="w-16 h-16 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+            </div>
+            <h2 class="text-2xl font-bold text-center text-slate-800 mb-2">Welcome to Quiz Mode</h2>
+            <p class="text-center text-slate-500 mb-6 text-sm">Test your knowledge on measurement errors. Enter your name to begin tracking your score.</p>
+            
+            <form id="name-form" class="space-y-4">
+                <div>
+                    <label for="student-name" class="block text-sm font-semibold text-slate-700 mb-1">Your Name</label>
+                    <input type="text" id="student-name" required placeholder="e.g. Albert Einstein" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-colors shadow-sm text-lg">
+                </div>
+                <div class="pt-2 flex gap-3">
+                    <button type="button" id="btn-cancel-quiz" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-3 rounded-xl font-bold transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-3 rounded-xl font-bold transition-colors shadow-md">
+                        Start Quiz
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Static Theory LaTeX
+        const theoryFormulas = {
+            absolute: "\\Delta x = |x_{actual} - x_{measured}|",
+            maxAbsolute: "\\Delta x_{max} = \\frac{\\text{Scale Interval}}{2}",
+            range: "x_{measured} - \\Delta x_{max} \\le x_{actual} \\le x_{measured} + \\Delta x_{max}",
+            relative: "\\delta x = \\frac{\\Delta x}{x_{actual}}",
+            percentage: "\\text{\\% Error} = \\delta x \\times 100\\%"
+        };
+
+        // App States
+        let appState = { mode: 'explore' }; // 'explore' or 'quiz'
+        
+        let simState = {
+            trueValue: 5.0,
+            resolution: 1,
+            measuredValue: 5.0,
+            absoluteError: 0.0,
+            maxAbsoluteError: 0.5,
+            relativeError: 0.0,
+            percentageError: 0.0,
+            relativeErrorCase2: 0.0,
+            percentageErrorCase2: 0.0,
+            lowerLimit: 4.5,
+            upperLimit: 5.5,
+            maxUnits: 10
+        };
+
+        let quizState = {
+            name: '',
+            correct: 0,
+            attempted: 0,
+            active: false,
+            type: 1,
+            case: 1
+        };
+
+        let pendingQuizType = 1;
+
+        // --- NEW: Add your Google Apps Script Web App URL here ---
+        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzakItm5eEmzB7ifDCnoYWX7T8pGdkdUJOm0zVkMlBpx3311ZG-jzKJdStjTcjVyhJO/exec";
+
+        // DOM Elements
+        const DOM = {
+            // Explore mode
+            trueSlider: document.getElementById('true-value-slider'),
+            trueDisplay: document.getElementById('true-val-display'),
+            measDisplay: document.getElementById('measured-val-display'),
+            resSelect: document.getElementById('resolution-select'),
+            
+            // Visualizer components
+            trueBar: document.getElementById('true-bar'),
+            measBar: document.getElementById('meas-bar'),
+            errorRegion: document.getElementById('error-region'),
+            rangeRegion: document.getElementById('range-region'),
+            rulerBase: document.getElementById('ruler-base'),
+            
+            // Sections
+            exploreControls: document.getElementById('explore-controls'),
+            exploreConcepts: document.getElementById('explore-concepts'),
+            quizPanel: document.getElementById('quiz-panel'),
+            quizLeftPanel: document.getElementById('quiz-left-panel'),
+            
+            // Math displays
+            mathAbs: document.getElementById('math-absolute'),
+            mathMaxAbs: document.getElementById('math-max-absolute'),
+            mathRel: document.getElementById('math-relative'),
+            mathPerc: document.getElementById('math-percentage'),
+            mathRange: document.getElementById('math-range'),
+            
+            // Quiz UI
+            quizInstruction: document.getElementById('quiz-instruction'),
+            qParam1Label: document.getElementById('q-param1-label'),
+            btnEnterQuiz1: document.getElementById('btn-enter-quiz-1'),
+            btnEnterQuiz2: document.getElementById('btn-enter-quiz-2'),
+            btnExitQuiz: document.getElementById('btn-exit-quiz'),
+            nameModal: document.getElementById('name-modal'),
+            nameForm: document.getElementById('name-form'),
+            studentName: document.getElementById('student-name'),
+            btnCancelQuiz: document.getElementById('btn-cancel-quiz'),
+            quizAvatar: document.getElementById('quiz-avatar'),
+            quizNameDisplay: document.getElementById('quiz-name-display'),
+            quizScoreCorrect: document.getElementById('quiz-score-correct'),
+            quizScoreAttempted: document.getElementById('quiz-score-attempted'),
+            quizForm: document.getElementById('quiz-form'),
+            quizTitleDisplay: document.getElementById('quiz-title-display'),
+            quizGroupMeas: document.getElementById('quiz-group-meas'),
+            quizGroupAbs: document.getElementById('quiz-group-abs'),
+            quizGroupMaxAbs: document.getElementById('quiz-group-maxabs'),
+            quizGroupRange: document.getElementById('quiz-group-range'),
+            quizGroupRel: document.getElementById('quiz-group-rel'),
+            quizGroupPerc: document.getElementById('quiz-group-perc'),
+            btnSubmitAns: document.getElementById('btn-submit-ans'),
+            btnNextQuestion: document.getElementById('btn-next-question'),
+            quizFeedback: document.getElementById('quiz-feedback'),
+            
+            // Quiz Inputs
+            ansMeasured: document.getElementById('ans-measured'),
+            ansAbs: document.getElementById('ans-abs'),
+            ansMaxAbs: document.getElementById('ans-maxabs'),
+            ansLower: document.getElementById('ans-lower'),
+            ansUpper: document.getElementById('ans-upper'),
+            ansRel: document.getElementById('ans-rel'),
+            ansPerc: document.getElementById('ans-perc')
+        };
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // Render static KaTeX
+            const safeRender = (latex, el, options) => {
+                if (el) katex.render(latex, el, options);
+            };
+
+            safeRender(theoryFormulas.absolute, document.getElementById("theory-absolute"), { displayMode: true, throwOnError: false });
+            safeRender(theoryFormulas.maxAbsolute, document.getElementById("theory-max-absolute"), { displayMode: true, throwOnError: false });
+            safeRender(theoryFormulas.range, document.getElementById("theory-range"), { displayMode: true, throwOnError: false });
+            safeRender(theoryFormulas.relative, document.getElementById("theory-relative"), { displayMode: true, throwOnError: false });
+            safeRender(theoryFormulas.percentage, document.getElementById("theory-percentage"), { displayMode: true, throwOnError: false });
+
+            // Inline Math titles
+            safeRender("(\\Delta x)", document.getElementById("title-math-abs"), { throwOnError: false });
+            safeRender("(\\Delta x_{max})", document.getElementById("title-math-max-abs"), { throwOnError: false });
+            safeRender("(\\delta x)", document.getElementById("title-math-rel"), { throwOnError: false });
+
+            // Quiz Math Labels
+            safeRender("(x_{measured})", document.getElementById("q-math-meas"), { throwOnError: false });
+            safeRender("(\\Delta x)", document.getElementById("q-math-abs"), { throwOnError: false });
+            safeRender("(\\Delta x_{max})", document.getElementById("q-math-maxabs"), { throwOnError: false });
+            safeRender("(\\delta x)", document.getElementById("q-math-rel"), { throwOnError: false });
+
+            // Event Listeners
+            DOM.trueSlider.addEventListener('input', (e) => {
+                simState.trueValue = parseFloat(e.target.value);
+                updateCalculations();
+            });
+
+            DOM.resSelect.addEventListener('change', (e) => {
+                simState.resolution = parseFloat(e.target.value);
+                drawRuler();
+                updateCalculations();
+            });
+
+            // Quiz Mode Handlers
+            DOM.btnEnterQuiz1.addEventListener('click', () => {
+                pendingQuizType = 1;
+                DOM.nameModal.classList.remove('hidden');
+                DOM.nameModal.classList.add('flex');
+                DOM.studentName.focus();
+            });
+
+            DOM.btnEnterQuiz2.addEventListener('click', () => {
+                pendingQuizType = 2;
+                DOM.nameModal.classList.remove('hidden');
+                DOM.nameModal.classList.add('flex');
+                DOM.studentName.focus();
+            });
+
+            DOM.btnCancelQuiz.addEventListener('click', () => {
+                DOM.nameModal.classList.add('hidden');
+                DOM.nameModal.classList.remove('flex');
+            });
+
+            DOM.nameForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                startQuiz(DOM.studentName.value.trim(), pendingQuizType);
+            });
+
+            DOM.btnExitQuiz.addEventListener('click', exitQuiz);
+
+            DOM.quizForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                // Prevent duplicate submission and handle Enter key for Next Question
+                if (DOM.btnSubmitAns.classList.contains('hidden')) {
+                    if (!DOM.btnNextQuestion.classList.contains('hidden')) {
+                        DOM.btnNextQuestion.click();
+                    }
+                    return;
+                }
+                checkQuizAnswers();
+            });
+
+            DOM.btnNextQuestion.addEventListener('click', () => {
+                generateQuizQuestion();
+                resetQuizFormUI();
+            });
+
+            // Init App
+            drawRuler();
+            updateCalculations();
+        });
+
+        function drawRuler() {
+            DOM.rulerBase.innerHTML = '';
+            const minVisualResolution = Math.max(simState.resolution, simState.maxUnits / 100); 
+            const tickCount = Math.floor(simState.maxUnits / minVisualResolution);
+            
+            for (let i = 0; i <= tickCount; i++) {
+                const val = parseFloat((i * minVisualResolution).toFixed(2));
+                const percentage = (val / simState.maxUnits) * 100;
+                
+                const tick = document.createElement('div');
+                tick.className = 'tick';
+                tick.style.left = `${percentage}%`;
+                
+                // Determine if tick is on a 1cm or 0.5cm mark (handling JS floating point imprecision)
+                const isMajor = Math.abs(val % 1) < 0.01 || Math.abs((val % 1) - 1) < 0.01;
+                const isMid = Math.abs(val % 0.5) < 0.01 || Math.abs((val % 0.5) - 0.5) < 0.01;
+                
+                // Adjust tick height based on interval and position
+                if (simState.resolution >= 1) {
+                    tick.style.height = '12px';
+                } else {
+                    if (isMajor) {
+                        tick.style.height = '12px'; // Major ticks at 1cm boundaries
+                    } else if (simState.resolution <= 0.1 && isMid) {
+                        tick.style.height = '9px';  // Mid ticks at 0.5cm (only for 0.1cm resolution)
+                    } else {
+                        tick.style.height = '6px';  // Minor ticks for everything else
+                    }
+                }
+                
+                let showLabel = false;
+                if (simState.resolution >= 1) showLabel = true;
+                else if (isMajor) showLabel = true;
+
+                if (showLabel) {
+                    const label = document.createElement('div');
+                    label.className = 'tick-label';
+                    label.style.left = `${percentage}%`;
+                    
+                    if (val === simState.maxUnits) {
+                        label.innerText = val;
+                        label.style.transform = 'translateX(-100%)';
+                        label.style.paddingRight = '4px';
+                    } else if (val === 0) {
+                        label.innerText = `${val} cm`;
+                        label.style.transform = 'translateX(0%)';
+                        label.style.paddingLeft = '4px';
+                    } else {
+                        label.innerText = val;
+                    }
+                    DOM.rulerBase.appendChild(label);
+                }
+                DOM.rulerBase.appendChild(tick);
+            }
+        }
+
+        function calculateSimulationData() {
+            const scaleFactor = 1000; 
+            const scaledTrue = Math.round(simState.trueValue * scaleFactor);
+            const scaledRes = Math.round(simState.resolution * scaleFactor);
+            
+            simState.measuredValue = (Math.round(scaledTrue / scaledRes) * scaledRes) / scaleFactor;
+            simState.absoluteError = Math.abs(simState.trueValue - simState.measuredValue);
+            simState.maxAbsoluteError = simState.resolution / 2;
+            
+            simState.lowerLimit = simState.measuredValue - simState.maxAbsoluteError;
+            simState.upperLimit = simState.measuredValue + simState.maxAbsoluteError;
+            
+            simState.relativeError = simState.trueValue !== 0 ? simState.absoluteError / simState.trueValue : 0;
+            simState.percentageError = simState.relativeError * 100;
+        }
+
+        function updateCalculations() {
+            calculateSimulationData();
+
+            // Only update Explore Mode displays if active
+            if (appState.mode === 'explore') {
+                DOM.trueDisplay.innerText = simState.trueValue.toFixed(2);
+                const valDec = simState.resolution < 1 ? 2 : 1;
+                DOM.measDisplay.innerText = simState.measuredValue.toFixed(valDec) + ' cm';
+                renderDynamicMath();
+            }
+
+            updateVisuals();
+        }
+
+        function updateVisuals() {
+            const trueWidth = (simState.trueValue / simState.maxUnits) * 100;
+            const measWidth = (simState.measuredValue / simState.maxUnits) * 100;
+            
+            DOM.trueBar.style.width = `${trueWidth}%`;
+            DOM.measBar.style.width = `${measWidth}%`;
+            
+            // Update the actual length label directly on the pencil element
+            if (appState.mode === 'quiz' && quizState.type === 2 && quizState.case === 2) {
+                document.getElementById('actual-len-display').innerText = '? cm';
+            } else {
+                document.getElementById('actual-len-display').innerText = simState.trueValue.toFixed(2) + ' cm';
+            }
+            
+            if (simState.measuredValue === 0) {
+                DOM.measBar.style.borderWidth = '0px';
+                DOM.measBar.style.paddingRight = '0px';
+            } else {
+                DOM.measBar.style.borderWidth = '4px';
+                DOM.measBar.style.paddingRight = '0.5rem';
+            }
+            
+            // Clamp the visual range to ensure it doesn't overflow past 0% or 100% of the ruler box
+            const clampedLower = Math.max(0, simState.lowerLimit);
+            const clampedUpper = Math.min(simState.maxUnits, simState.upperLimit);
+            const rangeLeft = (clampedLower / simState.maxUnits) * 100;
+            const rangeWidth = ((clampedUpper - clampedLower) / simState.maxUnits) * 100;
+            
+            DOM.rangeRegion.style.left = `${rangeLeft}%`;
+            DOM.rangeRegion.style.width = `${rangeWidth}%`;
+
+            const errorStart = Math.min(trueWidth, measWidth);
+            const errorWidth = Math.abs(trueWidth - measWidth);
+            DOM.errorRegion.style.left = `${errorStart}%`;
+            DOM.errorRegion.style.width = `${errorWidth}%`;
+            
+            // Visibility logic based on mode
+            if (appState.mode === 'quiz') {
+                DOM.trueBar.style.opacity = '1';
+                DOM.measBar.style.opacity = '0';
+                DOM.errorRegion.style.opacity = '0';
+                DOM.rangeRegion.style.opacity = '0';
+            } else {
+                DOM.trueBar.style.opacity = '1';
+                DOM.measBar.style.opacity = simState.measuredValue === 0 ? '0' : '1';
+                DOM.rangeRegion.style.opacity = '1';
+                DOM.errorRegion.style.opacity = errorWidth < 0.1 ? '0' : '1';
+            }
+        }
+
+        function renderDynamicMath() {
+            try {
+                const valDec = simState.resolution < 1 ? 2 : 1;
+                const errDec = simState.resolution < 1 ? 3 : 2;
+
+                const strAbs = `\\Delta x = |${simState.trueValue.toFixed(valDec)} - ${simState.measuredValue.toFixed(valDec)}| = ${simState.absoluteError.toFixed(errDec)} \\text{ cm}`;
+                katex.render(strAbs, DOM.mathAbs, { displayMode: true });
+
+                const strMaxAbs = `\\Delta x_{max} = \\frac{${simState.resolution}}{2} = ${simState.maxAbsoluteError.toFixed(errDec)} \\text{ cm}`;
+                katex.render(strMaxAbs, DOM.mathMaxAbs, { displayMode: true });
+
+                const strRange = `${simState.lowerLimit.toFixed(errDec)} \\text{ cm} \\le x_{actual} \\le ${simState.upperLimit.toFixed(errDec)} \\text{ cm}`;
+                katex.render(strRange, DOM.mathRange, { displayMode: true });
+
+                const strRel = `\\delta x = \\frac{${simState.absoluteError.toFixed(errDec)}}{${simState.trueValue.toFixed(valDec)}} = ${simState.relativeError.toFixed(4)}`;
+                katex.render(strRel, DOM.mathRel, { displayMode: true });
+
+                const strPerc = `\\text{\\% Error} = ${simState.relativeError.toFixed(4)} \\times 100\\% = ${simState.percentageError.toFixed(2)}\\%`;
+                katex.render(strPerc, DOM.mathPerc, { displayMode: true });
+            } catch (err) {
+                console.error("KaTeX rendering error: ", err);
+            }
+        }
+
+        function startQuiz(name, type) {
+            quizState.name = name;
+            quizState.correct = 0;
+            quizState.attempted = 0;
+            quizState.active = true;
+            quizState.type = type;
+            appState.mode = 'quiz';
+
+            // UI Transitions
+            DOM.nameModal.classList.add('hidden');
+            DOM.nameModal.classList.remove('flex');
+            
+            DOM.exploreControls.classList.add('hidden');
+            DOM.exploreConcepts.classList.add('hidden');
+            
+            DOM.btnEnterQuiz1.classList.add('hidden');
+            DOM.btnEnterQuiz2.classList.add('hidden');
+            DOM.btnExitQuiz.classList.remove('hidden');
+            DOM.btnExitQuiz.classList.add('flex');
+            
+            DOM.quizPanel.classList.remove('hidden');
+            DOM.quizLeftPanel.classList.remove('hidden');
+            DOM.quizLeftPanel.classList.add('flex');
+
+            // Configure Quiz Type UI
+            DOM.quizTitleDisplay.innerText = type === 1 ? 'Quiz 1: Basics & Range' : 'Quiz 2: Relative & Percentage Error';
+            
+            // Set User Data
+            DOM.quizNameDisplay.innerText = name;
+            DOM.quizAvatar.innerText = name.charAt(0).toUpperCase();
+            updateScoreboard();
+
+            generateQuizQuestion();
+        }
+
+        function exitQuiz() {
+            appState.mode = 'explore';
+            quizState.active = false;
+
+            // UI Transitions
+            DOM.quizPanel.classList.add('hidden');
+            DOM.quizLeftPanel.classList.add('hidden');
+            DOM.quizLeftPanel.classList.remove('flex');
+            
+            DOM.exploreControls.classList.remove('hidden');
+            DOM.exploreConcepts.classList.remove('hidden');
+            
+            DOM.btnExitQuiz.classList.add('hidden');
+            DOM.btnExitQuiz.classList.remove('flex');
+            DOM.btnEnterQuiz1.classList.remove('hidden');
+            DOM.btnEnterQuiz2.classList.remove('hidden');
+
+            // Sync visualizer back to slider states
+            simState.trueValue = parseFloat(DOM.trueSlider.value);
+            simState.resolution = parseFloat(DOM.resSelect.value);
+            drawRuler();
+            updateCalculations();
+        }
+
+        function generateQuizQuestion() {
+            // Determine Case logic
+            if (quizState.type === 2) {
+                quizState.case = Math.random() < 0.5 ? 1 : 2;
+            } else {
+                quizState.case = 1; // Quiz 1 is always Case 1
+            }
+
+            // Randomize values. Re-roll for Case 2 if measured is 0 to avoid division by zero.
+            do {
+                const intervals = [5, 2, 1, 0.5, 0.2, 0.1];
+                simState.resolution = intervals[Math.floor(Math.random() * intervals.length)];
+                simState.trueValue = parseFloat((Math.random() * 9.8 + 0.1).toFixed(2));
+                calculateSimulationData();
+            } while (quizState.case === 2 && simState.measuredValue === 0);
+
+            // Update visuals internally
+            drawRuler();
+            updateCalculations();
+
+            // Case 2 specific math
+            if (quizState.case === 2) {
+                simState.relativeErrorCase2 = simState.maxAbsoluteError / simState.measuredValue;
+                simState.percentageErrorCase2 = simState.relativeErrorCase2 * 100;
+            }
+
+            // Reset UI forms before configuring specific layout
+            resetQuizFormUI();
+
+            // Setup Quiz Prompts UI dynamically
+            const hintRel = document.getElementById('hint-rel');
+            if (quizState.case === 2) {
+                DOM.qParam1Label.innerText = 'Actual Length';
+                document.getElementById('q-true-val').innerText = `? cm`;
+                DOM.quizInstruction.innerHTML = 'Actual length is unknown. Estimate errors using the <strong>Measured Length</strong> given in the form below:';
+                if (hintRel) hintRel.innerText = "";
+            } else {
+                DOM.qParam1Label.innerText = 'Actual Length';
+                document.getElementById('q-true-val').innerText = `${simState.trueValue.toFixed(2)} cm`;
+                DOM.quizInstruction.innerHTML = 'Based on the visualizer below, refer to the following parameters:';
+                if (hintRel) hintRel.innerText = "";
+            }
+            document.getElementById('q-scale-val').innerText = `${simState.resolution} cm`;
+
+            // Reset all visibilities and requirements
+            DOM.quizGroupMeas.classList.add('hidden');
+            DOM.quizGroupAbs.classList.add('hidden');
+            DOM.quizGroupMaxAbs.classList.add('hidden');
+            DOM.quizGroupRange.classList.add('hidden');
+            DOM.quizGroupRel.classList.add('hidden');
+            DOM.quizGroupPerc.classList.add('hidden');
+
+            DOM.ansMeasured.required = false;
+            DOM.ansAbs.required = false;
+            DOM.ansMaxAbs.required = false;
+            DOM.ansLower.required = false;
+            DOM.ansUpper.required = false;
+            DOM.ansRel.required = false;
+            DOM.ansPerc.required = false;
+
+            // Apply specific requirements based on Quiz Type and Case
+            if (quizState.type === 1) {
+                DOM.quizGroupMeas.classList.remove('hidden');
+                DOM.quizGroupAbs.classList.remove('hidden');
+                DOM.quizGroupMaxAbs.classList.remove('hidden');
+                DOM.quizGroupRange.classList.remove('hidden');
+
+                DOM.ansMeasured.required = true;
+                DOM.ansAbs.required = true;
+                DOM.ansMaxAbs.required = true;
+                DOM.ansLower.required = true;
+                DOM.ansUpper.required = true;
+                
+                setTimeout(() => DOM.ansMeasured.focus(), 100);
+            } else if (quizState.type === 2) {
+                // Both cases share the exact same layout for Quiz 2
+                DOM.quizGroupMeas.classList.remove('hidden');
+                DOM.quizGroupAbs.classList.remove('hidden');
+                DOM.quizGroupMaxAbs.classList.remove('hidden');
+                DOM.quizGroupRel.classList.remove('hidden');
+                DOM.quizGroupPerc.classList.remove('hidden');
+
+                if (quizState.case === 1) {
+                    DOM.ansMeasured.required = true;
+                    DOM.ansAbs.required = true;
+                    DOM.ansMaxAbs.required = true;
+                    DOM.ansRel.required = true;
+                    DOM.ansPerc.required = true;
+                    
+                    setTimeout(() => DOM.ansMeasured.focus(), 100);
+                } else if (quizState.case === 2) {
+                    DOM.ansMaxAbs.required = true;
+                    DOM.ansRel.required = true;
+                    DOM.ansPerc.required = true;
+                    
+                    // Pre-fill and lock Measured Length
+                    DOM.ansMeasured.value = simState.measuredValue;
+                    DOM.ansMeasured.disabled = true;
+                    DOM.ansMeasured.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+                    
+                    // Lock Absolute Error and set to '?'
+                    DOM.ansAbs.type = 'text';
+                    DOM.ansAbs.value = "?";
+                    DOM.ansAbs.disabled = true;
+                    DOM.ansAbs.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+                    
+                    setTimeout(() => DOM.ansMaxAbs.focus(), 100);
+                }
+            }
+        }
+
+        function resetQuizFormUI() {
+            DOM.quizForm.reset();
+            const inputs = [DOM.ansMeasured, DOM.ansAbs, DOM.ansMaxAbs, DOM.ansLower, DOM.ansUpper, DOM.ansRel, DOM.ansPerc];
+            inputs.forEach(input => {
+                input.type = 'number'; // Reset type allowing numerical entry
+                input.disabled = false;
+                input.classList.remove('input-correct', 'input-incorrect', 'bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+            });
+            
+            DOM.btnSubmitAns.classList.remove('hidden');
+            DOM.btnNextQuestion.classList.add('hidden');
+            DOM.quizFeedback.classList.add('hidden');
+        }
+
+        function updateScoreboard() {
+            DOM.quizScoreCorrect.innerText = quizState.correct;
+            DOM.quizScoreAttempted.innerText = quizState.attempted;
+        }
+
+        function checkQuizAnswers() {
+            quizState.attempted++;
+
+            const expectedValues = {
+                'ans-measured': simState.measuredValue,
+                'ans-abs': simState.absoluteError,
+                'ans-maxabs': simState.maxAbsoluteError,
+                'ans-lower': simState.lowerLimit,
+                'ans-upper': simState.upperLimit,
+                'ans-rel': quizState.case === 2 ? simState.relativeErrorCase2 : simState.relativeError,
+                'ans-perc': quizState.case === 2 ? simState.percentageErrorCase2 : simState.percentageError
+            };
+
+            const tolerances = {
+                'ans-measured': 0.01,
+                'ans-abs': 0.01,
+                'ans-maxabs': 0.01,
+                'ans-lower': 0.01,
+                'ans-upper': 0.01,
+                'ans-rel': 0.02,
+                'ans-perc': 0.05
+            };
+
+            const inputs = [DOM.ansMeasured, DOM.ansAbs, DOM.ansMaxAbs, DOM.ansLower, DOM.ansUpper, DOM.ansRel, DOM.ansPerc];
+            
+            let allCorrect = true;
+
+            inputs.forEach(input => {
+                if (!input.required) return; // Only validate fields that are currently active
+                
+                const userVal = parseFloat(input.value);
+                const expected = expectedValues[input.id];
+                const tol = tolerances[input.id];
+                const isCorrect = Math.abs(userVal - expected) <= tol;
+                
+                input.disabled = true; // Lock input
+                if (isCorrect) {
+                    input.classList.add('input-correct');
+                } else {
+                    input.classList.add('input-incorrect');
+                    input.type = 'text'; // Allow string text to be inserted
+                    input.value = `${userVal} (Ans: ${expected.toFixed(input.id === 'ans-rel' ? 4 : 2)})`;
+                    allCorrect = false;
+                }
+            });
+
+            if (allCorrect) {
+                quizState.correct++;
+                DOM.quizFeedback.innerHTML = "🎉 Perfect! Next question in 3s...";
+                DOM.quizFeedback.className = "mb-4 text-lg font-bold text-center w-full p-3 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300 block";
+                
+                // Hide submit and auto-advance
+                DOM.btnSubmitAns.classList.add('hidden');
+                setTimeout(() => {
+                    if (quizState.active) generateQuizQuestion();
+                }, 3000);
+                
+            } else {
+                DOM.quizFeedback.innerHTML = "⚠️ Some answers were incorrect. Review the correct values above.";
+                DOM.quizFeedback.className = "mb-4 text-lg font-bold text-center w-full p-3 rounded-lg bg-red-100 text-red-800 border border-red-300 block";
+                
+                // Show next question button and auto-focus it for Enter key usability
+                DOM.btnSubmitAns.classList.add('hidden');
+                DOM.btnNextQuestion.classList.remove('hidden');
+                DOM.btnNextQuestion.focus();
+            }
+
+            updateScoreboard();
+            
+            // Send data to Google Sheets after processing the answers
+            sendScoreToGAS();
+        }
+
+        function sendScoreToGAS() {
+            if (!quizState.active || !quizState.name || GAS_WEB_APP_URL === "YOUR_WEB_APP_URL_HERE") {
+                return; // Prevent running if URL isn't configured or quiz isn't active
+            }
+
+            const payload = {
+                name: quizState.name,
+                mode: 'Quiz ' + quizState.type,
+                score: quizState.correct,
+                attempted: quizState.attempted,
+                timestamp: new Date().toLocaleString()
+            };
+
+            // We use text/plain to bypass complex CORS pre-flight requests with Google Apps Script
+            fetch(GAS_WEB_APP_URL, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'text/plain;charset=utf-8',
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(response => response.json())
+            .then(data => console.log('Score synced with database', data))
+            .catch(error => console.error('Error syncing score:', error));
+        }
+
+    </script>
+</body>
+</html>
