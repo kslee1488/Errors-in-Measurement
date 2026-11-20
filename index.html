@@ -644,7 +644,6 @@
 
             DOM.btnNextQuestion.addEventListener('click', () => {
                 generateQuizQuestion();
-                resetQuizFormUI();
             });
 
             // Init App
@@ -967,15 +966,18 @@
                     DOM.ansPerc.required = true;
                     
                     // Pre-fill and lock Measured Length
-                    DOM.ansMeasured.value = simState.measuredValue;
+                    const valDec = simState.resolution < 1 ? 2 : 1;
+                    DOM.ansMeasured.value = simState.measuredValue.toFixed(valDec);
                     DOM.ansMeasured.disabled = true;
-                    DOM.ansMeasured.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+                    DOM.ansMeasured.readOnly = true;
+                    DOM.ansMeasured.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed', 'pointer-events-none', 'select-none');
                     
                     // Lock Absolute Error and set to '?'
                     DOM.ansAbs.type = 'text';
                     DOM.ansAbs.value = "?";
                     DOM.ansAbs.disabled = true;
-                    DOM.ansAbs.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+                    DOM.ansAbs.readOnly = true;
+                    DOM.ansAbs.classList.add('bg-slate-100', 'text-slate-500', 'cursor-not-allowed', 'pointer-events-none', 'select-none');
                     
                     setTimeout(() => DOM.ansMaxAbs.focus(), 100);
                 }
@@ -988,7 +990,8 @@
             inputs.forEach(input => {
                 input.type = 'number'; // Reset type allowing numerical entry
                 input.disabled = false;
-                input.classList.remove('input-correct', 'input-incorrect', 'bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
+                input.readOnly = false;
+                input.classList.remove('input-correct', 'input-incorrect', 'bg-slate-100', 'text-slate-500', 'cursor-not-allowed', 'pointer-events-none', 'select-none');
             });
             
             DOM.btnSubmitAns.classList.remove('hidden');
